@@ -176,6 +176,8 @@ describe("Fluxos interface", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Foto · M" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "@perfil" }));
     expect(submit).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "3h", exact: true }));
+    expect(screen.getByLabelText("Intervalo entre envios")).toHaveValue(3);
     fireEvent.change(screen.getByLabelText("Nome do fluxo (opcional)"), {
       target: { value: "Campanha" },
     });
@@ -189,7 +191,7 @@ describe("Fluxos interface", () => {
           name: "Campanha",
           accountIds: ["a"],
           mediaIds: ["m"],
-          gapMinutes: 60,
+          gapMinutes: 180,
           gapPostDelay: true,
           distribution: "split",
           startAt: null,

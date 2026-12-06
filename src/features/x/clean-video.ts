@@ -48,10 +48,12 @@ async function encode(
       }
       progress?.("encoding", 0);
       const input = new Uint8Array(await file.arrayBuffer());
+      // writeFile transfers the buffer to the worker and detaches it here.
+      const canRemux = canFastRemuxH264(input);
       await ffmpeg.writeFile("input.mp4", input);
       // Copy common H.264 video without decoding it. MP4 container metadata and
       // H.264 SEI are still removed; all other inputs use the transcode below.
-      if (canFastRemuxH264(input)) {
+      if (canRemux) {
         let remuxed: Uint8Array | undefined;
         try {
           const exit = await ffmpeg.exec(

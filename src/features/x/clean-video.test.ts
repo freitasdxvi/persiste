@@ -6,7 +6,9 @@ vi.mock("@ffmpeg/ffmpeg", () => ({
     load = vi.fn(async () => {
       this.loaded = true;
     });
-    writeFile = vi.fn();
+    writeFile = vi.fn(async (_path: string, bytes: Uint8Array) => {
+      structuredClone(bytes.buffer, { transfer: [bytes.buffer] });
+    });
     readFile = vi.fn(async () => new Uint8Array([1, 2, 3]));
     deleteFile = vi.fn();
     terminate = vi.fn();
@@ -73,4 +75,19 @@ it("falls back to compact encoding only if the fast output exceeds the upload li
   expect(mocks.exec).toHaveBeenCalledTimes(2);
   expect(mocks.exec.mock.calls[0][0]).toContain("ultrafast");
   expect(mocks.exec.mock.calls[1][0]).toContain("veryfast");
+});
+
+it("inspects the input before the worker takes ownership of its buffer", async () => {
+  const commands = await import("./video-command");
+  const probe = vi.spyOn(commands, "canFastRemuxH264").mockImplementation(bytes => bytes.byteLength === 2);
+  try {
+    const { cleanVideo } = await import("./clean-video");
+    await Promise.all([cleanVideo(file), cleanVideo(file)]);
+    expect(mocks.exec.mock.calls.map(([args]) => args)).toEqual([
+      commands.videoRemuxCommand("input.mp4", "output.mp4"),
+      commands.videoRemuxCommand("input.mp4", "output.mp4"),
+    ]);
+  } finally {
+    probe.mockRestore();
+  }
 });
